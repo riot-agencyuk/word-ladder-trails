@@ -1,0 +1,28 @@
+{
+  "name": "word-ladder-trails",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Word Ladder Trails: a daily word ladder game for iOS and Android.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "sync": "node scripts/build.mjs && cap sync",
+    "icons": "capacitor-assets generate --ios --android --iconBackgroundColor '#9fdcff' --iconBackgroundColorDark '#1b2550' --splashBackgroundColor '#ffffff' --splashBackgroundColorDark '#141a2e'",
+    "ios": "node scripts/build.mjs && cap sync ios && cap open ios",
+    "android": "node scripts/build.mjs && cap sync android && cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/preferences": "^9.0.2",
+    "@capacitor/share": "^9.0.2",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2",
+    "cordova-plugin-purchase": "^13.20.1"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.0"
+  }
+}

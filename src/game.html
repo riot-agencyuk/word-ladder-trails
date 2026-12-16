@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Word Ladder Trails</title>
+<meta name="claude:search" content="A one-screen daily word ladder game with a step limit per leg: walk a themed trail of four stop words by changing one letter at a time, such as COLD to CORD to CARD to WARD to WARM. Tap a letter, pick a new one on the on-screen keyboard and step down the ladder; green letters are in place. A trail map strip with signposts shows progress, with par, hints, undo, a tutorial, stats, mock Trail Pass, archive calendar and theme pack screens and a copyable emoji result. Similar to doublets or word golf.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141a2e);--ink:light-dark(#1b1b3a,#f4f1e8);--card:light-dark(#eef3f8,#1e2640);--line:light-dark(#1b1b3a,#f4f1e8);--pine:light-dark(#1f6b3a,#2f8a52);--acc:#ff4d2e;--mute:light-dark(#5a5670,#a9adc4);--sky1:light-dark(#9fdcff,#1b2550);--sky2:light-dark(#ffe9a8,#3a3168);--h1:light-dark(#8fd18a,#243a52);--h2:light-dark(#5fb86a,#1c2f45);--h3:light-dark(#3f9a55,#15243a);--sun:light-dark(#fff3b0,#f4f1e8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Lexend,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#app{max-width:560px;min-height:100%;margin:0 auto;padding:calc(6px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));display:flex;flex-direction:column;gap:8px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{font-size:clamp(22px,5.5vw,28px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
+#sub{margin:2px 0 0;font-size:14px;font-weight:600;color:var(--mute)}
+.icons{display:flex;gap:6px;position:relative}
+button{font:600 15px/1 Lexend,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--ink);color:var(--card)}
+button:disabled{opacity:.35;cursor:default}
+.ic{width:44px;padding:0;display:grid;place-items:center}
+.ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#menu{position:absolute;right:0;top:50px;z-index:5;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:6px;display:none;flex-direction:column;gap:4px;min-width:200px;box-shadow:0 8px 24px rgb(0 0 0/.18)}
+#menu.on{display:flex}
+#menu button{border:0;text-align:start;background:transparent}
+#menu button:hover{background:var(--bg)}
+#menu .red{color:#e11d2e}
+.map{border:3px solid var(--line);border-radius:16px;overflow:hidden;flex:none}
+.map svg{display:block;width:100%;height:auto}
+.legbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.legbar b{font-weight:800;display:block;font-size:17px;line-height:1.2}
+#par{font-size:14px;color:var(--mute);font-weight:600}
+#par span{color:var(--ink)}#par span.low{color:#e11d2e}
+.tools{display:flex;gap:6px}
+.tools button{min-height:38px;padding:0 12px;font-size:14px}
+.lad{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;flex:1;padding:0}
+.tiles{display:flex;gap:8px;justify-content:center}
+.path{display:flex;align-items:center;gap:4px;max-width:100%;overflow-x:auto;scrollbar-width:none;padding:2px}
+.path span{flex:none;font:600 13px/1 Lexend,sans-serif;text-transform:uppercase;letter-spacing:.06em;padding:5px 7px;border-radius:8px;border:2px solid var(--line);color:var(--mute);border-color:color-mix(in srgb,var(--line) 35%,transparent)}
+.path span.now{color:var(--ink);border-color:var(--ink)}
+.path span.st{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.path i{font-style:normal;color:var(--mute);flex:none}
+.blk{display:grid;gap:5px}
+.lr{display:flex;justify-content:space-between;align-items:end;font-size:14px;line-height:1.2;font-weight:600;color:var(--mute);margin-top:2px}
+.mt{display:flex;gap:4px}.mt i{width:10px;height:10px;border-radius:50%;border:2px solid var(--pine)}.mt i.on{background:var(--pine)}
+.t{width:clamp(48px,13vw,58px);aspect-ratio:1;display:grid;place-items:center;padding:0;font:800 clamp(24px,6vw,30px)/1 Lexend,sans-serif;text-transform:uppercase;border:3px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+.t.goal{background:transparent;border-style:dashed;color:var(--mute)}
+.t.dr{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.t.ok{background:var(--pine);color:#fff;border-color:var(--pine)}
+.t.hn{background:#ffc53d;color:#1b1b3a;border-color:#1b1b3a;border-style:dashed}
+#hint,.kb button.hk{background:#ffc53d;color:#1b1b3a;border-color:#1b1b3a}
+.t.no{background:#e11d2e;color:#fff;border-color:#e11d2e;animation:sh .35s}
+@keyframes sh{25%{translate:-6px}50%{translate:6px}75%{translate:-3px}}
+.t.nw{box-shadow:0 0 0 2px var(--acc)}
+.t.sel{box-shadow:0 0 0 4px var(--acc);transform:translateY(-2px)}
+button.t{cursor:pointer;min-height:0}
+#msg,#tmsg{min-height:40px;margin:0;padding:6px 12px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1.25;font-weight:600;color:var(--ink);text-align:center}
+#msg.bad,#tmsg.bad{background:color-mix(in srgb,#e11d2e 14%,var(--bg));color:light-dark(#a50e1c,#ff9a9a)}
+#msg.hint,#tmsg.hint{background:#ffc53d;color:#1b1b3a}
+#msg.good,#tmsg.good{background:color-mix(in srgb,var(--pine) 16%,var(--bg))}
+.kb{display:flex;flex-direction:column;gap:6px;flex:none}
+.kb div{display:flex;gap:5px;justify-content:center}
+.kb button{flex:1;max-width:46px;min-height:46px;padding:0;border-width:2px;border-radius:9px;font-size:17px;text-transform:uppercase}
+.kb button.w{max-width:76px;flex:1.6;font-size:15px;text-transform:none}
+.fin{display:none;gap:8px}
+.fin.on{display:flex}.fin button{flex:1;min-height:52px}
+.ov{position:fixed;inset:0;background:rgb(10 14 30/.6);display:none;place-items:start center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));overscroll-behavior:contain;z-index:9;overflow:auto}
+.ov.on{display:grid}
+.tc{margin-block:auto;background:var(--card);border:3px solid var(--line);border-radius:20px;padding:20px;width:min(100%,460px);display:flex;flex-direction:column;gap:12px}
+.tc h2{margin:0;font-size:28px;line-height:1.1}
+.tc p{margin:0}
+
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row button{flex:1}
+.dots{display:flex;gap:6px;justify-content:center}.dots i{width:10px;height:10px;border-radius:50%;background:var(--mute);opacity:.35}.dots i.on{background:var(--acc);opacity:1}
+pre{margin:0;background:var(--bg);border-radius:12px;padding:12px;font:15px/1.5 Lexend,sans-serif;white-space:pre-wrap}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.nums b{display:block;font-size:40px;line-height:1.1}
+.nums span{font-size:14px;color:var(--mute)}
+small{color:var(--mute);font-size:13px}
+.arr{display:grid;gap:6px;justify-items:center;width:max-content;max-width:100%}
+.arr .lr{width:100%}.ck{color:var(--pine);font-weight:800}
+.nx{margin:6px 0 0;font-size:14px;font-weight:600;color:var(--mute);justify-self:start}
+.arr .go{width:100%;margin-top:8px;min-height:50px;font-size:16px}
+.pop{animation:pp .45s backwards}.tiles .pop:nth-child(2){animation-delay:.08s}.tiles .pop:nth-child(3){animation-delay:.16s}.tiles .pop:nth-child(4){animation-delay:.24s}
+@keyframes pp{0%{transform:scale(.4) rotate(-8deg);opacity:0}70%{transform:scale(1.12)}}
+.pop2{animation:dn .5s .45s backwards}@keyframes dn{0%{transform:translateY(-14px);opacity:0}}
+.pc{gap:10px;padding:0 0 18px;overflow:hidden}.pc>*:not(.ph){margin-inline:20px}
+.ph svg{display:block;width:100%;height:auto}
+.pl{color:var(--mute);margin-top:-4px!important}
+.pf{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pf li{display:flex;gap:12px;align-items:flex-start}
+.pf svg{flex:none;width:34px;height:34px;padding:6px;border-radius:10px;background:var(--pine);fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.pf b{display:block;font-size:16px;line-height:1.25}.pf span{font-size:14px;color:var(--mute)}
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.plan{position:relative;display:grid;gap:2px;justify-items:start;text-align:start;padding:14px 12px 10px;min-height:0;border-radius:14px;background:var(--bg)}
+.plan.on{border-width:3px;border-color:var(--pine);box-shadow:0 0 0 2px color-mix(in srgb,var(--pine) 30%,transparent)}
+.plan b{font-size:15px}.plan .pr{font-size:26px;font-weight:800;line-height:1.1}.plan small{font-size:13px;color:var(--mute)}
+.tag{position:absolute;top:-10px;right:10px;background:#ffc53d;color:#1b1b3a;font-size:12px;font-weight:800;padding:3px 8px;border-radius:99px;border:2px solid #1b1b3a}
+.fine{font-size:13px;color:var(--mute);text-align:center;margin-top:-4px!important}.legal a{color:var(--mute)}
+.hs{text-align:center}.hsh{display:grid;place-items:center;padding:22px 0 4px;background:color-mix(in srgb,#ffc53d 35%,var(--card))}.hsh svg{width:56px;height:56px;padding:10px;border-radius:50%;background:#ffc53d;fill:none;stroke:#1b1b3a;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hp3{grid-template-columns:1fr 1fr 1fr}.hp3 .plan{padding:18px 8px 10px;justify-items:center;text-align:center}.hp3 .plan .pr{font-size:21px}.hp3 .plan small{font-size:12px}
+#hno{border:0;background:none;color:var(--mute);min-height:36px;justify-self:center}
+#hint{white-space:nowrap}#hcnt:empty{display:none}#hcnt{display:inline-block;min-width:18px;padding:0 4px;margin-left:1px;border-radius:99px;background:#1b1b3a;color:#ffc53d;font-size:11px;line-height:18px;vertical-align:1px}
+.mock{font-size:13px;text-align:center;padding:8px 10px;border-radius:10px;background:var(--bg);color:var(--mute)}
+.mock.hi{background:#ffc53d;color:#1b1b3a}
+#menu .pm{font-weight:800}.lk{display:inline-block;margin-left:6px;padding:0 7px;border-radius:99px;background:#ffc53d;color:#1b1b3a;font-size:11px;font-weight:800;line-height:18px;vertical-align:2px}
+.ahd{display:flex;align-items:center;justify-content:space-between}
+.pb{background:#ffc53d;color:#1b1b3a;border:2px solid #1b1b3a;border-radius:8px;font-weight:800;font-size:13px;letter-spacing:.12em;padding:4px 8px}
+.mn{display:flex;align-items:center;justify-content:space-between}.mn b{font-size:18px}
+.wd,.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.wd span{text-align:center;font-size:12px;font-weight:600;color:var(--mute)}
+.cal button{min-height:46px;padding:0;border-radius:10px;border-width:2px;font-size:15px;display:grid;place-items:center;gap:0;line-height:1;position:relative;background:var(--bg)}
+.cal button svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+.cal .ok{background:var(--pine);color:#fff;border-color:var(--pine)}
+.cal .td{background:var(--ink);color:var(--card)}
+.cal .lk{color:var(--mute);border-color:color-mix(in srgb,var(--line) 30%,transparent)}
+.cal .on{box-shadow:0 0 0 3px var(--acc)}
+.cal .fu{display:none}
+.lg{display:flex;gap:14px;justify-content:center;font-size:13px;color:var(--mute)}
+.k{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-1px;border:2px solid var(--line)}.k.ok{background:var(--pine);border-color:var(--pine)}.k.td{background:var(--ink)}.k.lk{opacity:.35}
+.ad{background:var(--bg);border-radius:14px;padding:12px;display:grid;gap:8px}
+.ad b{font-size:17px}.ad p{margin:0;color:var(--mute);font-size:15px}
+.ad .sw{display:flex;gap:4px;flex-wrap:wrap;align-items:center;font:700 13px/1 Lexend,sans-serif;letter-spacing:.04em}.ad .sw i{font-style:normal;color:var(--mute)}
+.ad .sw span{padding:6px 8px;border-radius:8px;border:2px dashed color-mix(in srgb,var(--line) 40%,transparent);color:var(--mute)}
+.ad .sw span.v{border-style:solid;border-color:var(--line);color:var(--ink)}
+.ad .go{width:100%}.ad .gp{background:#ffc53d;color:#1b1b3a;border-color:#1b1b3a}
+.own b{font-size:14px;color:var(--mute);display:block;margin-bottom:6px}
+#own{display:flex;flex-wrap:wrap;gap:5px}#own button{min-height:34px;color:var(--ink);font-size:13px;font-weight:600;padding:4px 8px;border-radius:99px;background:var(--bg);border:2px solid color-mix(in srgb,var(--line) 25%,transparent)}
+.bund{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border-radius:14px;background:#ffc53d;color:#1b1b3a;border:2px solid #1b1b3a}
+.bund b{display:block;font-size:17px}.bund span{font-size:13px}.bund button{background:#1b1b3a;color:#fff;border-color:#1b1b3a;flex:none}
+.pks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:10px}
+.pk{border:2px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+.pk svg{display:block;width:100%;height:auto}
+.pk div{padding:10px;display:grid;gap:6px;flex:1}
+.pk b{font-size:17px}.pk .n{font-size:13px;color:var(--mute)}
+.pk .w{display:flex;flex-wrap:wrap;gap:4px;padding:0}.pk .w span{font:700 12px/1 Lexend,sans-serif;letter-spacing:.05em;text-transform:uppercase;padding:4px 6px;border-radius:6px;border:2px solid color-mix(in srgb,var(--line) 35%,transparent)}
+.pk .bt{display:flex;gap:6px;margin-top:auto;padding:0}.pk .bt button{flex:1;min-height:40px;padding:0 8px;font-size:14px}
+.cal .op{border-style:dashed}
+.pulse{animation:p .45s}
+@keyframes p{50%{transform:scale(1.04)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.t.sel{transform:none}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+<div><h1>Word Ladder Trails</h1><p id="sub">Daily trail</p></div>
+<div class="icons">
+<button class="ic" id="help" type="button" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.2 9a3 3 0 0 1 5.6 1c0 2-2.8 2.4-2.8 4"/><path d="M12 17.6h.01"/></svg></button>
+<button class="ic" id="stats" type="button" aria-label="Stats" title="Stats"><svg viewBox="0 0 24 24"><path d="M5 20V12M12 20V5M19 20v-5"/></svg></button>
+<button class="ic" id="mbtn" type="button" aria-label="Trail menu" aria-expanded="false" aria-controls="menu" title="Trails"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<div id="menu" role="menu"><button id="passm" class="pm" type="button" role="menuitem">Trail Pass</button><button id="arcm" type="button" role="menuitem">Archive</button><button id="pkm" type="button" role="menuitem">Theme packs</button><button id="daily" type="button" role="menuitem">Today’s trail</button><button id="rnd" type="button" role="menuitem">Random practice trail <span class="lk">Pass</span></button><button id="reset" class="red" type="button" role="menuitem">Restart this trail</button></div>
+</div>
+</header>
+<div class="map" aria-label="Trail map"><svg id="map" viewBox="0 14 640 170" role="img" aria-label="Trail map with four stops"></svg></div>
+<div class="legbar"><div><b id="legtxt"></b><span id="par"></span></div><div class="tools"><button id="undo" type="button">Undo</button><button id="hint" type="button">Hint <span id="hcnt"></span></button></div></div>
+<div class="lad" id="glad" aria-label="Your ladder for this leg" aria-live="polite"></div>
+<p id="msg"></p>
+<div class="kb" id="gkb" aria-label="Keyboard"></div>
+<div class="fin" id="stk"><button class="pri" id="retry" type="button">Retry this leg</button><button id="reveal" type="button">Show the way</button></div>
+<div class="fin" id="fin"><button class="pri" id="seeres" type="button">See result</button><button id="rnd2" type="button">Play a random trail <span class="lk">Pass</span></button></div>
+</div>
+
+<div class="ov" id="res" role="dialog" aria-modal="true" aria-labelledby="dh"><div class="tc">
+<h2 id="dh"></h2><pre id="share"></pre>
+<div class="row"><button id="rclose" type="button">Close</button><button class="pri" id="copy" type="button">Copy result</button></div>
+<small id="shnote">Copies your score to paste into a chat. Your words stay secret.</small>
+</div></div>
+<div class="ov" id="arc" role="dialog" aria-modal="true" aria-labelledby="ah"><div class="tc">
+<div class="ahd"><h2 id="ah">Archive</h2><span class="pb">PASS</span></div>
+<p class="pl" id="apl">Every daily trail since 1 January 2026. Today’s is free; past trails come with Trail Pass.</p>
+<div class="mn"><button class="ic" id="aprev" type="button" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b id="amon"></b><button class="ic" id="anext" type="button" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+<div class="wd"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+<div class="cal" id="cal"></div>
+<div class="lg"><span><i class="k ok"></i>Played</span><span><i class="k td"></i>Today</span><span><i class="k lk"></i>Locked</span></div>
+<div class="ad" id="ad"></div>
+
+<div class="row"><button id="aclose" type="button">Close</button></div>
+</div></div>
+<div class="ov" id="packs" role="dialog" aria-modal="true" aria-labelledby="kh"><div class="tc">
+<h2 id="kh">Theme packs</h2>
+<p class="pl" id="kpl">New themes for your practice trails. Try one free trail from any pack.</p>
+<div class="own"><b id="ownl">Included free · tap to play one</b><div id="own"></div></div>
+<p class="mock hi" id="ktest">Test mode: every pack is unlocked. Tap a pack or any free theme to play a random trail from it.</p>
+<div class="bund" id="bund"><div><b>All 6 packs</b><span>Better than buying them one by one</span></div><button class="pri" type="button" data-buy="bundle" data-price="bundle">$7.99</button></div>
+<div class="pks" id="pks"></div>
+<p class="mock" id="kmsg"></p>
+<button id="krest" type="button">Restore purchases</button>
+<div class="row"><button id="kclose" type="button">Close</button></div>
+</div></div>
+<div class="ov" id="hshop" role="dialog" aria-modal="true" aria-labelledby="hh"><div class="tc pc hs">
+<div class="hsh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z"/></svg></div>
+<h2 id="hh">Get hints</h2>
+<p class="pl" id="hsub">You’re out of hints. A hint shows which letter to change next. Hints never expire.</p>
+<div class="plans hp3" role="radiogroup" aria-label="Choose a hint pack">
+<button type="button" class="plan" role="radio" aria-checked="false" data-h="5" data-id="h5" data-pr="$0.99"><b>5 hints</b><span class="pr" data-price="h5">$0.99</span><small>5 hints</small></button>
+<button type="button" class="plan on" role="radio" aria-checked="true" data-h="15" data-id="h15" data-pr="$1.99"><span class="tag">Popular</span><b>15 hints</b><span class="pr" data-price="h15">$1.99</span><small>15 hints</small></button>
+<button type="button" class="plan" role="radio" aria-checked="false" data-h="50" data-id="h50" data-pr="$4.99"><span class="tag">Best value</span><b>50 hints</b><span class="pr" data-price="h50">$4.99</span><small>50 hints</small></button>
+</div>
+<button class="pri go" id="hbuy" type="button">Buy 15 hints · $1.99</button>
+<button class="go" id="hpass" type="button">Unlimited hints with Trail Pass</button>
+<button id="hno" type="button">Not now</button>
+<p class="mock" id="hmsg"></p>
+</div></div>
+<div class="ov" id="pass" role="dialog" aria-modal="true" aria-labelledby="ph"><div class="tc pc">
+<div class="ph"><svg viewBox="0 0 460 130" aria-hidden="true"><defs><linearGradient id="psk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky1)"/><stop offset="1" stop-color="var(--sky2)"/></linearGradient></defs>
+<rect width="460" height="130" fill="url(#psk)"/><circle cx="300" cy="32" r="16" fill="var(--sun)"/>
+<path d="M0 80 Q100 48 200 70 T460 62 V130 H0Z" fill="var(--h1)"/><path d="M0 104 Q140 80 280 100 T460 92 V130 H0Z" fill="var(--h2)"/><path d="M0 122 Q180 108 460 120 V130 H0Z" fill="var(--h3)"/>
+<path d="M30 112 C90 120 120 84 170 90 S270 118 320 104 S400 74 430 78" fill="none" stroke="#fff6dd" stroke-width="9" stroke-linecap="round"/>
+<g fill="var(--pine)"><path d="M80 70 l10 26 h-20Z"/><path d="M250 66 l9 24 h-18Z"/><path d="M360 76 l8 22 h-16Z"/></g>
+<rect x="378" y="34" width="4" height="44" fill="#6b4a2b"/><rect x="342" y="22" width="76" height="28" rx="6" fill="#ffc53d" stroke="#1b1b3a" stroke-width="3"/><text x="380" y="42" text-anchor="middle" font-family="Lexend,sans-serif" font-weight="800" font-size="15" fill="#1b1b3a" letter-spacing="2">PASS</text></svg></div>
+<h2 id="ph">Trail Pass</h2>
+<p class="mock hi" id="pwhy" hidden></p>
+<p class="pl">Every trail, any day. The daily trail stays free for everyone.</p>
+<ul class="pf">
+<li><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><div><b>The full archive</b><span>Play any past daily trail you missed.</span></div></li>
+<li><svg viewBox="0 0 24 24"><path d="M4 18c4-1 4-10 8-10s4 9 8 10"/><circle cx="12" cy="6" r="2"/></svg><div><b>Unlimited practice</b><span>Random trails, or pick any of the 15 themes and play as many as you like.</span></div></li>
+<li><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="M4 10h16"/></svg><div><b>All 6 theme packs</b><span>Holidays, Space, Football, Halloween, Garden and Travel.</span></div></li>
+<li><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z"/></svg><div><b>Unlimited hints</b><span>Never get stuck on a leg.</span></div></li>
+</ul>
+<p class="mock hi" id="powned" hidden>You have Trail Pass. Everything is unlocked.</p>
+<div class="plans" id="pplans" role="radiogroup" aria-label="Choose a plan">
+<button type="button" class="plan on" role="radio" aria-checked="true" data-p="y"><span class="tag">Best value</span><b>Yearly</b><span class="pr" data-price="y">$19.99</span><small>7-day free trial</small></button>
+<button type="button" class="plan" role="radio" aria-checked="false" data-p="m"><b>Monthly</b><span class="pr" data-price="m">$2.99</span><small>7-day free trial</small></button>
+</div>
+<button class="pri go" id="pbuy" type="button">Start 7-day free trial</button>
+<p class="fine" id="pfine"></p>
+<button class="go" id="pmanage" type="button" hidden>Manage subscription</button>
+<p class="mock" id="pmsg"></p>
+<div class="row"><button id="pclose" type="button">Not now</button><button id="prest" type="button">Restore purchases</button></div>
+<p class="fine legal"><a href="terms.html">Terms of Use</a> · <a href="privacy.html">Privacy Policy</a></p>
+</div></div>
+<div class="ov" id="st" role="dialog" aria-modal="true" aria-labelledby="sh"><div class="tc">
+<h2 id="sh">Your stats</h2><div class="nums" id="nums"></div>
+<small id="wl"></small>
+<div class="row"><button class="pri" id="sclose" type="button">Close</button></div>
+</div></div>
+<div class="ov" id="conf" role="alertdialog" aria-modal="true" aria-labelledby="ch"><div class="tc">
+<h2 id="ch">Restart this trail?</h2><p id="cp"></p>
+<div class="row"><button id="cno" type="button">Keep going</button><button class="pri" id="cyes" type="button" style="background:#e11d2e;border-color:#e11d2e;color:#fff">Restart trail</button></div>
+</div></div>
+<div class="ov" id="tut" role="dialog" aria-modal="true" aria-labelledby="th"><div class="tc">
+<div class="dots" id="tdots"></div>
+<h2 id="th">How to play</h2>
+<p id="tpx"></p>
+<div class="lad" id="tlad"></div>
+<p id="tmsg"></p>
+<div class="kb" id="tkb"></div>
+<div class="row"><button id="tskip" type="button">Skip</button><button id="tshow" type="button">Show me</button><button class="pri" id="tnext" type="button">Next</button></div>
+</div></div>
+<script>
+window.__game=()=>{
+const D=__DATA__;
+const UNLOCK=false;const PK=[["Holidays",16,3008,"card deer bell gift","gift tree star snow bell card",["bows wish gift yule","toys cake fire bell","card bell deer star","deer bows snow sled","wish cake bows fire","deer toys sled snow","cake fire bell yule","cake bell bows card","gift wish fire bows","fire bell deer card","cake fire bell sled","fire gift bell card","deer toys card bows","yule cake bows star","star bell yule wish","yule fire wish card","fire bell wish yule","cake bell deer tree","cake fire bows bell","wish bell bows star","wish bows bell fire","toys fire yule wish","cake bows card yule","yule gift cake bell","gift wish bows deer","sled toys fire gift","card yule gift bell","sled snow bows star","card bows wish yule","bows fire card toys","gift bell sled bows","bows star bell deer","card bell fire cake","sled bell cake gift","wish bell fire cake","bows deer bell yule","fire card bows star","yule fire card bell","fire bell sled bows","card deer bell sled"]],["Space",14,2362,"suns beam ship glow","moon star nova dust void beam",["ring dark dust moon","beam ring suns moon","star ship beam mass","glow moon dust rays","nova ring rays dark","moon glow beam star","dark dust beam moon","star ship beam moon","dark rays suns nova","dark moon glow ship","moon dust suns star","rays dust dark mass","glow moon beam dust","rays ring beam star","rays moon suns nova","suns ring mass beam","mass dark moon star","glow star beam suns","moon mass ring beam","dust mass moon ring","glow moon suns ring","glow beam suns dust","ring dust dark suns","beam dark ring nova","dust moon suns dark","dust moon glow star","dust rays moon mass","beam mass moon star","nova ring dust mass","ship beam dust rays","moon suns beam dust","star moon mass suns","star moon dark rays","ring mass dust rays","mass moon ship glow","ring dust beam dark","glow moon star ship","mass moon ring suns","ship star moon suns","suns mass dust moon"]],["Football",15,6586,"kick shot foul fans","goal ball kick pass shot team",["shot draw boot card","goal ball team pass","foul boot team wing","wing card kick post","save fans card boot","pass team wing kick","kick shot foul boot","ball fans foul shot","draw team post save","pass wing kick card","ball boot post shot","pass kick card ball","card kick fans team","team post ball boot","ball post fans card","card fans kick wing","goal team pass boot","ball kick post foul","foul boot goal ball","ball boot goal draw","wing pass save fans","fans boot draw goal","wing team boot draw","draw post boot pass","wing kick save card","post goal draw shot","wing kick boot foul","team shot post card","shot kick team post","kick card save fans","kick save card pass","goal team pass card","ball foul team goal","pass ball foul team","card post fans foul","ball goal post foul","wing fans kick pass","ball team draw shot","draw boot kick card","wing save pass kick"]],["Halloween",18,26106,"boos cave gore bats","bats cats moon dark fear mask",["boos mask bats bone","moon bats webs cape","dark gore boos crow","boos webs cape howl","mist gore cats tomb","crow tomb boos cave","gore bats fang boos","grim crow moon cave","webs bats crow howl","fang moon bats bone","gore mist bats howl","howl webs mask boos","moon mask webs cave","bone cats boos mask","moon fang cave mist","fear bone moon dark","gore moon fang mask","dark cape bone cave","gore fang cave dark","tomb cave bone cape","bone boos howl fang","fear webs boos fang","boos cape bats moon","howl cats dark tomb","bone mist cave boos","dark gore moon bats","mist boos howl gore","tomb fang bone mist","fear bats webs bone","cats howl gore moon","boos fear cats dark","dark tomb bone mask","fear bats moon cape","crow cats webs moon","howl bats cave mask","bats gore cape boos","howl bats fear bone","mist moon mask cave","tomb howl bats mist","webs bats fang howl"]],["Garden",15,6778,"mint seed hose sage","seed soil rose weed rake hose",["pots rake hose root","soil hose mint root","mint lily seed hose","rose vine pots bean","seed pots bean mint","pots mint weed sage","weed mint bean seed","rake bulb weed pots","rose rake seed sage","seed mint rose pots","lily vine bulb bean","hose seed sage mint","rake pots rose root","pots rose rake seed","vine weed mint lily","rake hose mint weed","rake rose pots bean","vine rose pots weed","lily rose sage bulb","vine rose lily bulb","bulb rake mint leaf","leaf seed root rose","vine rose soil bulb","mint seed hose pots","rake root pots weed","root hose seed vine","pots bean seed soil","hose rake rose mint","bean mint leaf seed","mint root soil sage","lily mint root pots","pots hose sage mint","sage bulb weed leaf","leaf seed lily bulb","seed rake rose soil","lily mint leaf pots","root hose vine sage","sage pots hose rake","sage seed bean weed","lily weed pots bean"]],["Travel",15,6150,"flag tent camp taxi","trip road ship boat maps tour",["trip road flag port","tour pass camp hike","port maps hike pass","hike camp pass boat","ship port camp taxi","gate port boat road","camp tour boat bags","hike tent maps boat","ship flag boat trip","tent port gate pass","ship flag tour port","camp hike tent boat","flag boat camp gate","camp port hike bags","bags gate camp pass","ship camp bags hike","tent camp tour boat","flag trip boat camp","boat tour flag ship","boat tour port road","taxi bags tent gate","ship trip boat road","road port flag ship","tent flag trip boat","boat maps port road","bags gate port tent","gate tent pass taxi","gate boat port maps","tent flag port gate","port tour camp boat","boat bags camp port","boat bags port maps","pass hike camp gate","bags tent trip boat","bags camp tour port","hike gate port bags","pass port gate maps","camp boat road trip","boat ship port camp","ship tent boat gate"]]];
+const W=D.w.split(' '),RK=new Map(W.map((w,i)=>[w,i])),TR=D.t.map(([n,s])=>({n,s:s.split(' ')}));
+const NB=new Map();{const b=new Map();for(const w of W)for(let i=0;i<4;i++){const k=w.slice(0,i)+'_'+w.slice(i+1);if(!b.has(k))b.set(k,[]);b.get(k).push(w)}for(const w of W){const a=[];for(let i=0;i<4;i++)for(const x of b.get(w.slice(0,i)+'_'+w.slice(i+1)))if(x!==w)a.push(x);NB.set(w,a)}}
+function path(a,z){const prev=new Map([[a,null]]);let q=[a];while(q.length){const n=[];for(const x of q){if(x===z){const p=[];let c=z;while(c!==null){p.unshift(c);c=prev.get(c)}return p}for(const y of [...NB.get(x)].sort((m,n)=>RK.get(m)-RK.get(n)))if(!prev.has(y)){prev.set(y,x);n.push(y)}}q=n}return null}
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>dkey(new Date());
+const dayNo=k=>{const [y,m,d]=k.split('-').map(Number);return Math.round((Date.UTC(y,m-1,d)-Date.UTC(2026,0,1))/864e5)};
+const store={get(k,v){try{const s=localStorage.getItem(k);return s?JSON.parse(s):v}catch(e){return v}},set(k,v){const j=JSON.stringify(v);try{localStorage.setItem(k,j)}catch(e){}window.__persist&&window.__persist(k,j)}};
+let S;
+function fresh(mode,idx,date,ct){const t=ct||TR[((idx%TR.length)+TR.length)%TR.length];return{mode,idx,date,ct,legs:[[t.s[0]]],hints:[0,0,0],done:false}}
+function trail(){return S.ct||TR[((S.idx%TR.length)+TR.length)%TR.length]}
+function pars(){const t=trail();return[0,1,2].map(i=>path(t.s[i],t.s[i+1]).length-1)}
+function save(){if(S.mode==='daily')store.set('wlt-day-'+S.date,S);if(S.mode==='arch')store.set('wlt-arc-'+S.date,S);store.set('wlt-last',S)}
+window.claude?.hot?.snapshot?.(()=>S);
+const EXTRA=3;const lim=L=>pars()[L]+EXTRA;const dist=(a,z)=>{const p=path(a,z);return p?p.length-1:null};
+const fails=()=>S.fail||(S.fail=[0,0,0]);
+function left(){const L=S.legs.length-1;return lim(L)-(S.legs[L].length-1)}
+function stuck(){if(S.done)return false;const d=dist(cur(),goal());return d===null||d>left()}
+function cur(){const l=S.legs[S.legs.length-1];return l[l.length-1]}
+function goal(){return trail().s[S.legs.length]}
+function say(t,k){const m=$('msg');m.textContent=t;m.className=k===1||k===true?'bad':k||''}
+const open=id=>{$(id).classList.add('on')},shut=id=>{$(id).classList.remove('on')},isOn=id=>$(id).classList.contains('on');
+const pulse=el=>{el.classList.remove('pulse');void el.offsetWidth;el.classList.add('pulse')};
+const tilesH=(w,f)=>`<div class="tiles">${[...w].map((x,i)=>`<div class="t ${f(x,i)}">${x}</div>`).join('')}</div>`;
+const KB=['qwertyuiop','asdfghjkl','zxcvbnm'];
+function mk(p,cfg){const U={sel:-1,draft:null,exp:false,hp:-1,hm:''};
+ U.cur=()=>{const r=cfg.rungs();return r[r.length-1]};
+ U.reset=()=>{clearTimeout(U.tm);U.sel=-1;U.draft=null;U.exp=false;U.hp=-1;U.hm='';U.hl=''};
+ U.render=()=>{const r=cfg.rungs(),g=cfg.goal(),c=U.cur(),live=cfg.live(),st=cfg.st&&cfg.st(),fin=!live&&!st;
+  const m=[...c].filter((x,i)=>x===g[i]).length;
+  let h=`<div class="path" aria-label="Your path">${r.map((w,j)=>`<span class="${j===0?'st':''}${j===r.length-1?' now':''}">${w}</span>`).join('<i>›</i>')}</div><div class="blk">`;
+  h+=`<div class="lr"><span>${fin?'You made it to':'You’re on'}</span>${fin?'':`<span class="mt" aria-label="${m} of 4 letters in place">${[0,1,2,3].map(k=>`<i class="${k<m?'on':''}"></i>`).join('')}</span>`}</div>`;
+  if(live){const d=U.draft||c,bad=!!U.draft&&(!RK.has(d)||r.includes(d));
+   h+=`<div class="tiles">${[...d].map((x,i)=>`<button type="button" class="t ${d[i]!==c[i]?(bad?'no ':'dr '+(x===g[i]?'ok ':'')):x===g[i]?'ok ':''}${i===U.hp&&d[i]===c[i]?'hn ':''}${i===U.sel?'sel':''}" data-i="${i}" aria-label="Letter ${i+1}, ${x.toUpperCase()}. Tap to change">${x}</button>`).join('')}</div>`}
+  else h+=tilesH(c,(x,i)=>x===g[i]?'ok':'');
+  if(!fin)h+=`<div class="lr"><span>Get to</span></div>${tilesH(g,(x,i)=>c[i]===x?'ok':'goal')}`;
+  h+='</div>';
+  $(p+'lad').innerHTML=h;{const pa=$(p+'lad').querySelector('.path');pa.scrollLeft=pa.scrollWidth}
+  $(p+'kb').style.display=live?'':'none';for(const k of $(p+'kb').querySelectorAll('[data-k]'))k.classList.toggle('hk',k.dataset.k===U.hl&&!U.draft);
+  const ok=!!(U.draft&&RK.has(U.draft)&&!r.includes(U.draft));$(p+'kb').querySelector('[data-k=enter]').disabled=!ok};
+ U.pick=i=>{clearTimeout(U.tm);const c=U.cur();if(U.draft&&U.draft[i]===c[i])U.draft=null;U.sel=i;U.render();if(!U.draft){if(i===U.hp)cfg.say(U.hm,'hint');else cfg.say(`Pick a new letter for the ${c[i].toUpperCase()}.`)}cfg.onSel&&cfg.onSel(i)};
+ U.key=k=>{if(!cfg.live())return;clearTimeout(U.tm);
+  if(k==='enter')return U.go();
+  if(k==='back'){U.draft=null;U.render();return U.hp>=0?cfg.say(U.hm,'hint'):cfg.say('')}
+  if(U.sel<0)return cfg.say('Tap a letter in your word first.',1);
+  const c=U.cur(),d=c.slice(0,U.sel)+k+c.slice(U.sel+1);U.draft=d===c?null:d;U.render();U.check()};
+ U.check=()=>{const d=U.draft;if(!d)return U.hp>=0?cfg.say(U.hm,'hint'):cfg.say('');const X=d.toUpperCase();
+  const bad=!RK.has(d)?`${X} isn’t a word`:cfg.rungs().includes(d)?`You’ve already been on ${X}`:'';
+  if(bad){cfg.say(bad+'.',1);clearTimeout(U.tm);U.tm=setTimeout(()=>{if(U.draft!==d)return;const c=U.cur(),i=U.sel;U.draft=null;U.render();
+    cfg.say(`${bad}, so the ${c[i].toUpperCase()} is back. Try another letter.`)},1100)}
+  else cfg.say(`${X} is a word. Press Step.`,'good')};
+ U.go=()=>{const d=U.draft;if(!d)return cfg.say('Change one letter first.',1);if(!RK.has(d)||cfg.rungs().includes(d))return U.check();U.reset();cfg.submit(d)};
+ U.hintTo=z=>{const c=U.cur(),p=path(c,z);if(!p||p.length<2)return false;const w=p[1],i=[...w].findIndex((x,k)=>x!==c[k]);U.draft=null;U.sel=i;U.hp=i;U.hl=w[i];
+  U.hm=`Hint: change the ${c[i].toUpperCase()} to ${w[i].toUpperCase()} to make ${w.toUpperCase()}.`;U.render();cfg.say(U.hm,'hint');return true};
+ U.move=s=>U.pick(((U.sel<0?0:U.sel+s)+4)%4);
+ $(p+'lad').addEventListener('click',e=>{const b=e.target.closest('button.t');if(b)U.pick(+b.dataset.i)});
+ $(p+'kb').innerHTML=KB.map((r,n)=>`<div>${n===2?'<button type="button" class="w pri" data-k="enter">Step</button>':''}${[...r].map(k=>`<button type="button" data-k="${k}">${k}</button>`).join('')}${n===2?'<button type="button" class="w" data-k="back" aria-label="Undo letter change">⌫</button>':''}</div>`).join('');
+ $(p+'kb').addEventListener('click',e=>{const b=e.target.closest('button');if(b)U.key(b.dataset.k)});
+ return U}
+const GU=mk('g',{rungs:()=>S.legs[S.legs.length-1],goal:()=>S.done?trail().s[3]:goal(),live:()=>!S.done&&!stuck(),st:stuck,say,
+ submit:w=>{const leg=S.legs[S.legs.length-1];leg.push(w);
+  if(w===goal()){const P=pars(),L=S.legs.length-1,n=leg.length-1;
+   if(L===2){S.done=true;say(`Reached ${w.toUpperCase()} in ${n} (par ${P[L]}). Trail complete!`,'good')}
+   else{S.legs.push([w]);ARR={w,n,par:P[L],L,shown:false};say('')}}
+  else{const g=goal(),m=[...w].filter((x,i)=>x===g[i]).length,pv=leg[leg.length-2],d0=dist(pv,g),d1=dist(w,g),lf=left();
+   if(d1===null||d1>lf)say(`Out of steps: ${w.toUpperCase()} is too far from ${g.toUpperCase()} to reach in ${lf} step${lf===1?'':'s'}.`,1);
+   else if(d1>d0)say(`${w.toUpperCase()} takes you further from ${g.toUpperCase()}. ${lf} step${lf===1?'':'s'} left.`,1);
+   else say(`${w.toUpperCase()}: ${m} of 4 in place. ${lf} step${lf===1?'':'s'} left.`,lf<=d1+1?'hint':'')}
+  save();render();pulse($('glad'));if(S.done)setTimeout(()=>open('res'),500)}});
+let ARR=null;
+function render(){const t=trail(),P=pars(),L=S.legs.length-1,leg=S.legs[L];
+ $('sub').textContent=(S.mode==='daily'||S.mode==='arch'?(S.mode==='arch'?'Archive · ':'Daily · ')+new Date(S.date+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}):'Practice')+' · '+t.n;
+ if(S.done){const n=S.legs.reduce((a,l)=>a+l.length-1,0);$('legtxt').textContent='Trail complete';$('par').textContent=`${n} steps · par ${P.reduce((a,b)=>a+b)}`}
+ else{$('legtxt').textContent=`${t.s[L].toUpperCase()} → ${t.s[L+1].toUpperCase()}`;const lf=left();$('par').textContent=`Leg ${L+1} of 3 · par ${P[L]} · `;const sp=document.createElement('span');sp.className=lf<=1?'low':'';sp.textContent=`${lf} left`;$('par').append(sp)}
+ GU.render();
+ if(ARR&&!S.done){const nx=goal(),A=ARR;
+  $('legtxt').textContent=`Stop ${A.L+2} of 4 reached`;$('par').textContent=`Next leg: ${A.w.toUpperCase()} → ${nx.toUpperCase()}`;
+  $('glad').innerHTML=`<div class="arr"><div class="lr"><span>${A.shown?'The way led to':'You reached'}</span><span class="ck">${A.shown?'Shown':`${A.n} step${A.n===1?'':'s'} · par ${A.par}`}</span></div>
+   ${tilesH(A.w,()=>'ok pop')}
+   <p class="nx">New target</p>${tilesH(nx,(x,i)=>(A.w[i]===x?'ok ':'goal ')+'pop2')}
+   <button class="pri go" id="cont" type="button">Continue to ${nx.toUpperCase()}</button></div>`;
+  $('gkb').style.display='none';$('cont').onclick=cont;}
+ $('undo').disabled=S.done||leg.length<2||!!ARR;const sk=stuck();$('hint').disabled=S.done||sk||!!ARR;$('fin').classList.toggle('on',S.done);$('stk').classList.toggle('on',sk);if(sk){const lf=left();say(`You can’t reach ${goal().toUpperCase()} from ${cur().toUpperCase()} in ${lf} step${lf===1?'':'s'}. Undo, retry the leg, or see the way.`,1)}
+ if(S.done)finish(P);draw(P)}
+$('retry').onclick=()=>{ARR=null;const L=S.legs.length-1;S.legs[L]=[S.legs[L][0]];GU.reset();save();say(`Fresh start from ${S.legs[L][0].toUpperCase()}. ${left()} steps to reach ${goal().toUpperCase()}.`);render()};
+$('reveal').onclick=()=>{const L=S.legs.length-1,a=S.legs[L][0],p=path(a,goal());fails()[L]=1;S.legs[L]=p;GU.reset();if(L<2)ARR={w:p[p.length-1],n:p.length-1,par:p.length-1,L,shown:true};
+ if(L===2){S.done=true;say(`Here’s the shortest way: ${p.map(x=>x.toUpperCase()).join(' → ')}.`,'hint')}else{S.legs.push([p[p.length-1]]);say(`The way was ${p.map(x=>x.toUpperCase()).join(' → ')}.`,'hint')}
+ save();render();if(S.done)setTimeout(()=>open('res'),500)};
+function cont(){ARR=null;say(`New target: get from ${cur().toUpperCase()} to ${goal().toUpperCase()}.`,'good');render();pulse($('glad'))}
+$('undo').onclick=()=>{const l=S.legs[S.legs.length-1];if(l.length>1){l.pop();GU.reset();save();say('');render()}};
+
+const PACKS=PK.map(x=>x[0]);
+const ENT={pass:()=>!!store.get('wlt-pass',0),packs:()=>store.get('wlt-packs',[]),has:n=>ENT.pass()||ENT.packs().includes(n)};
+const PID={y:'wlt_pass_yearly',m:'wlt_pass_monthly',h5:'wlt_hints_5',h15:'wlt_hints_15',h50:'wlt_hints_50',bundle:'wlt_packs_all'};
+for(const n of PACKS)PID['pk_'+n]='wlt_pack_'+n.toLowerCase();
+const PRICE={y:'$19.99',m:'$2.99',h5:'$0.99',h15:'$1.99',h50:'$4.99',bundle:'$7.99'};for(const n of PACKS)PRICE['pk_'+n]='$1.99';
+const HINTS={h5:5,h15:15,h50:50};
+const NATIVE=!!window.Capacitor?.isNativePlatform?.();let IAP=null;
+const TEST=!NATIVE;
+function grant(k){if(HINTS[k]){store.set('wlt-hints',HB()+HINTS[k]);hcnt();return}
+ if(k==='y'||k==='m')store.set('wlt-pass',1);
+ else if(k==='bundle')store.set('wlt-packs',[...PACKS]);
+ else if(k.startsWith('pk_'))store.set('wlt-packs',[...new Set([...ENT.packs(),k.slice(3)])]);
+ entUI()}
+const PAY={pending:null,
+ price:k=>{if(IAP){const p=IAP.store.get(PID[k]);const o=p&&p.pricing;if(o&&o.price)return o.price}return PRICE[k]},
+ buy(k,done){if(TEST){grant(k);done&&done(true,'Test purchase: nothing was charged.');return}
+  const p=IAP&&IAP.store.get(PID[k]);if(!p||!p.canPurchase){done&&done(false,'The store isn’t available right now. Try again in a moment.');return}
+  PAY.pending={k,done};p.getOffer().order().then(e=>{if(e&&PAY.pending){const d=PAY.pending.done;PAY.pending=null;d&&d(false,e.code===IAP.ErrorCode.PAYMENT_CANCELLED?'':'The purchase didn’t go through.')}})},
+ restore(done){if(TEST){done('Test mode: nothing to restore.');return}if(!IAP){done('The store isn’t available right now.');return}IAP.store.restorePurchases().then(()=>{PAY.sync();done(ENT.pass()||ENT.packs().length?'Purchases restored.':'No purchases found for this account.')})},
+ manage(){if(IAP)IAP.store.manageSubscriptions();else{store.set('wlt-pass',0);entUI();pdraw()}},
+ sync(){if(!IAP)return;const o=id=>IAP.store.owned(id);
+  store.set('wlt-pass',o(PID.y)||o(PID.m)?1:0);
+  const own=o(PID.bundle)?[...PACKS]:PACKS.filter(n=>o(PID['pk_'+n]));store.set('wlt-packs',[...new Set([...own,...(store.get('wlt-packs-c',[]))])]);entUI()},
+ init(){if(!NATIVE)return;const go=()=>{IAP=window.CdvPurchase||null;if(IAP)PAY.start()};if(window.CdvPurchase)go();else document.addEventListener('deviceready',go,{once:true})},
+ start(){const {store:st,ProductType:T,Platform:PF}=IAP,plat=window.Capacitor.getPlatform()==='ios'?PF.APPLE_APPSTORE:PF.GOOGLE_PLAY;
+  const reg=[[PID.y,T.PAID_SUBSCRIPTION],[PID.m,T.PAID_SUBSCRIPTION],[PID.h5,T.CONSUMABLE],[PID.h15,T.CONSUMABLE],[PID.h50,T.CONSUMABLE],[PID.bundle,T.NON_CONSUMABLE],...PACKS.map(n=>[PID['pk_'+n],T.NON_CONSUMABLE])];
+  st.register(reg.map(([id,type])=>({id,type,platform:plat,...(type===T.PAID_SUBSCRIPTION?{group:'trailpass'}:{})})));
+  const key=id=>Object.keys(PID).find(k=>PID[k]===id);
+  st.when().approved(t=>t.verify()).verified(rc=>rc.finish()).finished(t=>{
+    const seen=store.get('wlt-tx',[]);if(seen.includes(t.transactionId))return;store.set('wlt-tx',[...seen.slice(-200),t.transactionId]);
+    for(const pr of t.products){const k=key(pr.id);if(!k)continue;grant(k);if(k.startsWith('pk_')||k==='bundle')store.set('wlt-packs-c',ENT.packs())}
+    if(PAY.pending){const d=PAY.pending.done;PAY.pending=null;d&&d(true,'')}})
+   .receiptUpdated(()=>PAY.sync()).productUpdated(()=>prices());
+  st.initialize([plat]).then(()=>{prices();PAY.sync()})}};
+function prices(){for(const el of document.querySelectorAll('[data-price]'))el.textContent=PAY.price(el.dataset.price);
+ for(const b of document.querySelectorAll('[data-h]'))b.dataset.pr=PAY.price(b.dataset.id);const on=document.querySelector('[data-h].on');if(on)$('hbuy').textContent=`Buy ${on.dataset.h} hints · ${on.dataset.pr}`;
+ if(isOn('pass'))pfine()}
+function entUI(){const P=ENT.pass();for(const el of document.querySelectorAll('.lk'))el.hidden=P;hcnt();if(isOn('packs'))packsDraw();if(isOn('pass'))pdraw()}
+const HB=()=>store.get('wlt-hints',3),hcnt=()=>{const n=HB();$('hcnt').textContent=ENT.pass()?'∞':n?n:'';$('hint').setAttribute('aria-label',ENT.pass()?'Hint, unlimited':n?`Hint, ${n} left`:'Hint, buy hints')};
+const useHint=()=>{if(GU.hp>=0&&GU.hp===GU.sel&&!GU.draft)return say(GU.hm,'hint');const P=ENT.pass();if(!P&&!HB())return hshop();if(!GU.hintTo(goal()))return say('No path from here. Try Undo.',1);if(!P)store.set('wlt-hints',HB()-1);hcnt();S.hints[S.legs.length-1]++;save()};
+$('hint').onclick=useHint;
+function hshop(){$('hmsg').classList.remove('hi');$('hmsg').textContent=TEST?'Test mode: purchases are simulated and nothing is charged.':'';$('hmsg').hidden=!TEST;open('hshop');$('hshop').scrollTop=0;$('hbuy').focus({preventScroll:true})}
+for(const b of document.querySelectorAll('[data-h]'))b.onclick=()=>{for(const x of document.querySelectorAll('[data-h]')){x.classList.toggle('on',x===b);x.setAttribute('aria-checked',x===b)}$('hbuy').textContent=`Buy ${b.dataset.h} hints · ${b.dataset.pr}`};
+$('hbuy').onclick=()=>{const b=document.querySelector('[data-h].on'),n=+b.dataset.h;$('hbuy').disabled=true;PAY.buy(b.dataset.id,(ok,m)=>{$('hbuy').disabled=false;if(!ok){if(m){$('hmsg').hidden=false;$('hmsg').textContent=m;$('hmsg').classList.add('hi')}return}shut('hshop');useHint();say(`${n} hints added. ${GU.hm}`,'hint')})};
+$('hpass').onclick=()=>{shut('hshop');passFor('Trail Pass includes unlimited hints.')};$('hno').onclick=()=>shut('hshop');
+hcnt();entUI();
+
+const menu=v=>{$('menu').classList.toggle('on',v);$('mbtn').setAttribute('aria-expanded',v)};
+$('mbtn').onclick=e=>{e.stopPropagation();menu(!isOn('menu'))};
+document.addEventListener('click',e=>{if(isOn('menu')&&!e.target.closest('#menu'))menu(false)});
+const loadDaily=()=>{ARR=null;const k=today();S=store.get('wlt-day-'+k,null)||fresh('daily',dayNo(k),k);store.set('wlt-last',S);GU.reset();say('');render()};
+const loadArc=k=>{ARR=null;S=store.get('wlt-arc-'+k,null);if(!S||S.done)S=fresh('arch',dayNo(k),k);store.set('wlt-last',S);GU.reset();say('Archive trail. It won’t affect your streak.');render()};
+const loadRand=()=>{ARR=null;let i;do i=Math.floor(Math.random()*TR.length);while(i===S.idx);S=fresh('rand',i,null);GU.reset();save();say('Practice trail. It won’t affect your streak.');render()};
+$('daily').onclick=()=>{menu(false);loadDaily()};
+$('rnd').onclick=()=>{menu(false);ENT.pass()?loadRand():passFor('Random practice trails are part of Trail Pass.')};
+$('rnd2').onclick=()=>ENT.pass()?loadRand():passFor('Random practice trails are part of Trail Pass.');
+$('reset').onclick=()=>{menu(false);const n=S.legs.reduce((a,l)=>a+l.length-1,0);
+ $('cp').textContent=n?`You’ll go back to ${trail().s[0].toUpperCase()} and lose the ${n} step${n===1?'':'s'} you’ve taken${S.done?' and your finished result':''}.`:'You haven’t taken any steps yet.';
+ open('conf');$('cno').focus()};
+$('cno').onclick=()=>shut('conf');
+$('cyes').onclick=()=>{ARR=null;S=fresh(S.mode,S.idx,S.date,S.ct);GU.reset();save();say('Trail restarted.');render();shut('conf')};
+const PLN={y:'a year',m:'a month'};let PSEL='y';
+function pfine(){const pr=PAY.price(PSEL),st=TEST?'':window.Capacitor?.getPlatform?.()==='ios'?' Payment is charged to your Apple Account when the trial ends.':' Payment is charged to your Google Play account when the trial ends.';
+ $('pfine').textContent=`7 days free, then ${pr} ${PLN[PSEL]}.${st} Renews automatically unless cancelled at least 24 hours before the end of the current period. Cancel anytime in your ${{android:'Google Play',ios:'App Store'}[window.Capacitor?.getPlatform?.()]||'app store'} account settings.`}
+for(const b of document.querySelectorAll('.plan[data-p]'))b.onclick=()=>{for(const x of document.querySelectorAll('.plan[data-p]')){x.classList.toggle('on',x===b);x.setAttribute('aria-checked',x===b)}PSEL=b.dataset.p;pfine()};
+const pnote=(t,hi)=>{$('pmsg').hidden=!t;$('pmsg').textContent=t;$('pmsg').classList.toggle('hi',!!hi)};
+function pdraw(){const P=ENT.pass();$('powned').hidden=!P;$('pplans').hidden=P;$('pbuy').hidden=P;$('pfine').hidden=P;$('pmanage').hidden=!P;$('pmanage').textContent=TEST?'End test pass':'Manage subscription';if(P)$('pwhy').hidden=true;pfine()}
+$('pbuy').onclick=()=>{$('pbuy').disabled=true;PAY.buy(PSEL,(ok,m)=>{$('pbuy').disabled=false;if(ok){pdraw();pnote(m||'Welcome to Trail Pass!',1)}else if(m)pnote(m,1)})};
+$('prest').onclick=()=>PAY.restore(m=>{pdraw();pnote(m,1)});
+$('pmanage').onclick=()=>{PAY.manage();pnote(TEST?'Test pass ended.':'',1)};
+const passFor=why=>{$('passm').onclick();if(!ENT.pass()){$('pwhy').textContent=why;$('pwhy').hidden=false}};
+$('passm').onclick=()=>{menu(false);$('pwhy').hidden=true;pnote(TEST?'Test mode: purchases are simulated and nothing is charged.':'');pdraw();open('pass');$('pass').scrollTop=0;$('pclose').focus({preventScroll:true})};
+$('pclose').onclick=()=>shut('pass');
+let AM;const LOCK='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const MS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function arcSel(k){const R=store.get('wlt-res',{}),t=TR[((dayNo(k)%TR.length)+TR.length)%TR.length],tk=today(),[y,m,d]=k.split('-').map(Number);
+ const P=[0,1,2].map(i=>path(t.s[i],t.s[i+1]).length-1).reduce((a,b)=>a+b),lab=new Date(y,m-1,d).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+ for(const b of $('cal').querySelectorAll('button'))b.classList.toggle('on',b.dataset.k===k);
+ const res=R[k],show=k===tk||res||ENT.pass(),sw=t.s.map((w,i)=>`<span class="${show||i===0?'v':''}">${show||i===0?w.toUpperCase():'????'}</span>`).join('<i>›</i>');
+ let h=`<b>#${dayNo(k)+1} · ${t.n} trail</b><p>${lab} · par ${P}</p><div class="sw">${sw}</div>`;
+ if(k===tk)h+=`<button class="pri go" id="aplay" type="button">${res?'See today’s trail':'Play today’s trail'}</button>`;
+ else if(ENT.pass())h+=`${res?`<p>You played it: ${res.tot} steps (par ${res.par})${res.fail?', with help':''}.</p>`:''}<button class="pri go" id="aarc" type="button">${res?'Replay this trail':'Play this trail'}</button>`;
+ else if(res)h+=`<p>You played it: ${res.tot} steps (par ${res.par})${res.fail?', with help':''}.</p><button class="go gp" id="aun" type="button">Replay with Trail Pass</button>`;
+ else h+=`<p>You missed this one. The first stop is shown; the rest unlock with the pass.</p><button class="go gp" id="aun" type="button">Unlock with Trail Pass</button>`;
+ $('ad').innerHTML=h;
+ if($('aplay'))$('aplay').onclick=()=>{shut('arc');loadDaily()};
+ if($('aun'))$('aun').onclick=()=>{shut('arc');passFor('Past daily trails are part of Trail Pass.')};
+ if($('aarc'))$('aarc').onclick=()=>{shut('arc');loadArc(k)}}
+function arcDraw(){const [y,m]=AM,R=store.get('wlt-res',{}),tk=today(),first=new Date(y,m,1),n=new Date(y,m+1,0).getDate(),off=(first.getDay()+6)%7;
+ $('amon').textContent=MS[m]+' '+y;$('aprev').disabled=y===2026&&m===0;const now=new Date();$('anext').disabled=y===now.getFullYear()&&m===now.getMonth();
+ let h='<span></span>'.repeat(off);
+ for(let d=1;d<=n;d++){const k=y+'-'+pad(m+1)+'-'+pad(d),c=k>tk?'fu':k===tk?'td':R[k]?'ok':ENT.pass()?'op':'lk';
+  h+=`<button type="button" class="${c}" data-k="${k}" aria-label="${MS[m]} ${d}${c==='lk'?', locked':c==='ok'?', played':c==='td'?', today':''}"${c==='fu'?' disabled':''}>${d}${c==='lk'?LOCK:''}</button>`}
+ $('cal').innerHTML=h}
+$('cal').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)arcSel(b.dataset.k)});
+$('aprev').onclick=()=>{AM=AM[1]?[AM[0],AM[1]-1]:[AM[0]-1,11];arcDraw()};
+$('anext').onclick=()=>{AM=AM[1]<11?[AM[0],AM[1]+1]:[AM[0]+1,0];arcDraw()};
+$('arcm').onclick=()=>{menu(false);const d=new Date();AM=[d.getFullYear(),d.getMonth()];arcDraw();const y=new Date();y.setDate(y.getDate()-1);arcSel(y.getMonth()===d.getMonth()?dkey(y):today());open('arc');$('arc').scrollTop=0;$('aclose').focus({preventScroll:true})};
+$('aclose').onclick=()=>shut('arc');
+const ART={Holidays:['#1d3b6e','#3d5fa0','#e9f2ff','<g fill="#fff">'+[30,70,120,160,210,250,300,330].map((x,i)=>`<circle cx="${x}" cy="${12+(i*17)%40}" r="2.5"/>`).join('')+'</g><path d="M60 62 l16 -36 l16 36Z" fill="#1f6b3a"/><rect x="72" y="62" width="8" height="8" fill="#6b4a2b"/>'],
+Space:['#0b1030','#2a2470','#4b4a7a','<g fill="#fff">'+[20,55,95,140,180,230,270,310].map((x,i)=>`<circle cx="${x}" cy="${8+(i*23)%46}" r="${1+i%2}"/>`).join('')+'</g><circle cx="80" cy="36" r="16" fill="#ffb36b"/><ellipse cx="80" cy="36" rx="28" ry="6" fill="none" stroke="#ffd9a8" stroke-width="2.5"/>'],
+Football:['#7cc6f2','#bfe6ff','#3f9a55','<path d="M0 78 H340" stroke="#fff" stroke-width="2"/><rect x="40" y="46" width="50" height="30" fill="none" stroke="#fff" stroke-width="3"/><circle cx="130" cy="80" r="7" fill="#fff" stroke="#1b1b3a" stroke-width="2"/>'],
+Halloween:['#3b1d5e','#7a3b8f','#2a1840','<circle cx="70" cy="30" r="16" fill="#ff9a3c"/><path d="M110 22 q6 -6 12 0 q6 -6 12 0 q-6 2 -12 8 q-6 -6 -12 -8Z" fill="#1b1b3a"/><path d="M40 82 q10 -22 20 0Z" fill="#ff7a1a"/>'],
+Garden:['#bfe9ff','#fff3c4','#7cc46b','<circle cx="50" cy="56" r="7" fill="#ff6b9a"/><circle cx="80" cy="60" r="6" fill="#ffd23f"/><circle cx="112" cy="55" r="7" fill="#b07cff"/><path d="M50 63v14M80 66v12M112 62v16" stroke="#2f8a52" stroke-width="3"/>'],
+Travel:['#8fd3ff','#e8f6ff','#2f86c9','<path d="M40 70 h50 l-8 10 h-34Z" fill="#fff" stroke="#1b1b3a" stroke-width="2"/><path d="M64 70 V40 l18 22Z" fill="#ff4d2e"/><path d="M120 28 l26 6 l-26 6 l6 -6Z" fill="#fff" stroke="#1b1b3a" stroke-width="2"/>']};
+const banner=n=>{const [a,b,g,x]=ART[n];return `<svg viewBox="0 0 340 100" aria-hidden="true"><defs><linearGradient id="g${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="340" height="100" fill="url(#g${n})"/><path d="M0 78 Q90 64 180 76 T340 72 V100 H0Z" fill="${g}"/>${x}<rect x="268" y="44" width="4" height="36" fill="#6b4a2b"/><rect x="214" y="24" width="112" height="28" rx="6" fill="#fff6dd" stroke="#1b1b3a" stroke-width="3"/><text x="270" y="44" text-anchor="middle" font-family="Lexend,sans-serif" font-weight="800" font-size="14" fill="#1b1b3a" letter-spacing="1.5">${n.toUpperCase()}</text></svg>`};
+function packsDraw(){const P=ENT.pass(),own=ENT.packs();
+ $('own').innerHTML=[...new Set(TR.map(t=>t.n))].map(n=>`<button type="button" data-own="${n}">${n}</button>`).join('');
+ $('bund').style.display=UNLOCK||P||own.length===PACKS.length?'none':'';$('ktest').style.display=UNLOCK?'':'none';
+ $('kpl').textContent=UNLOCK||P?'New themes for your practice trails.':'New themes for your practice trails. Try one free trail from any pack.';
+ $('ownl').textContent=UNLOCK||P?'Included · tap to play one':'Included with Trail Pass';
+ $('pks').innerHTML=PK.map(([n,c,cnt,smp,ws,all])=>{const has=UNLOCK||ENT.has(n);
+  return `<article class="pk">${banner(n)}<div><b>${n}</b><span class="n">${c} theme words · ${all.length} trails</span><div class="w">${ws.split(' ').slice(0,5).map(w=>`<span>${w}</span>`).join('')}</div><span class="n">${UNLOCK?'Unlocked for testing':P?'Included with your Trail Pass':has?'Yours to keep':'Buy it, or get every pack with Trail Pass'}</span><div class="bt">${has?`<button type="button" class="pri" data-play="${n}">Play a trail</button>`:`<button type="button" data-try="${n}">Try free trail</button><button class="pri" type="button" data-buy="${n}" data-price="pk_${n}">${PAY.price('pk_'+n)}</button>`}</div></div></article>`}).join('');
+ prices()}
+$('packs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ const go=(n,st,note)=>{S=fresh('rand',-1,null,{n,s:st});ARR=null;GU.reset();save();shut('packs');render();say(note+st.map(w=>w.toUpperCase()).join(' → ')+'.','good')};
+ const pickNew=(arr,cur)=>{const o=arr.filter(x=>x!==cur);return (o.length?o:arr)[Math.floor(Math.random()*(o.length?o:arr).length)]};
+ if(b.dataset.own&&!UNLOCK&&!ENT.pass()){shut('packs');return passFor(`${b.dataset.own} practice trails are part of Trail Pass.`)}
+ if(b.dataset.own){const n=b.dataset.own,all=TR.filter(t=>t.n===n).map(t=>t.s.join(' '));return go(n,pickNew(all,(S.ct||{}).s?.join(' ')).split(' '),`${n} practice trail: `)}
+ if(b.dataset.play){const p=PK.find(x=>x[0]===b.dataset.play);return go(p[0],pickNew(p[5],(S.ct||{}).s?.join(' ')).split(' '),`${p[0]} pack trail: `)}
+ if(b.dataset.try){const p=PK.find(x=>x[0]===b.dataset.try);S=fresh('rand',-1,null,{n:p[0],s:p[3].split(' ')});ARR=null;GU.reset();save();shut('packs');render();say(`Free sample from the ${p[0]} pack: ${p[3].split(' ').map(w=>w.toUpperCase()).join(' → ')}.`,'good')}
+ else if(b.dataset.buy){const k=b.dataset.buy==='bundle'?'bundle':'pk_'+b.dataset.buy;b.disabled=true;PAY.buy(k,(ok,m)=>{b.disabled=false;if(ok)packsDraw();const t=ok?(k==='bundle'?'All 6 packs are yours.':`The ${b.dataset.buy} pack is yours.`)+(m?' '+m:''):m;if(t){$('kmsg').hidden=false;$('kmsg').textContent=t;$('kmsg').classList.add('hi');$('kmsg').scrollIntoView({block:'nearest'})}})}});
+$('krest').onclick=()=>PAY.restore(m=>{packsDraw();$('kmsg').hidden=false;$('kmsg').textContent=m;$('kmsg').classList.add('hi')});
+$('pkm').onclick=()=>{menu(false);packsDraw();$('kmsg').classList.remove('hi');$('kmsg').textContent=UNLOCK?'Prices are hidden while packs are unlocked for testing.':TEST?'Test mode: purchases are simulated and nothing is charged.':'';$('kmsg').hidden=!$('kmsg').textContent;open('packs');$('packs').scrollTop=0;$('kclose').focus({preventScroll:true})};
+$('kclose').onclick=()=>shut('packs');
+for(const id of ['res','st','conf','pass','arc','packs','hshop'])$(id).addEventListener('click',e=>{if(e.target.id===id)shut(id)});
+$('rclose').onclick=()=>shut('res');$('sclose').onclick=()=>shut('st');$('seeres').onclick=()=>open('res');
+function finish(P){const t=trail(),n=S.legs.map(l=>l.length-1),tot=n.reduce((a,b)=>a+b),par=P.reduce((a,b)=>a+b);
+ $('dh').textContent=(S.fail||[]).some(Boolean)?'Trail finished, with a little help':tot===par?'Perfect trail!':tot-par<=3?'Nicely walked':'You made it to '+t.s[3].toUpperCase();
+ const F=fails(),sq=n.map((x,i)=>(F[i]?'⬛':x===P[i]?'🟩':x-P[i]<=2?'🟨':'🟥')+(S.hints[i]&&!F[i]?'💡':''));const nf=F.filter(Boolean).length;
+ const head='Word Ladder Trails '+(S.mode==='daily'||S.mode==='arch'?'#'+(dayNo(S.date)+1):'practice')+' · '+t.n;
+ $('share').textContent=`${head}\n${t.s.map(s=>s.toUpperCase()).join(' → ')}\n${sq.join(' ')}  ${nf?nf+' leg'+(nf>1?'s':'')+' shown':tot+' steps (par '+par+')'}`;
+ if(S.mode==='daily'){const R=store.get('wlt-res',{});R[S.date]={tot,par,fail:nf};store.set('wlt-res',R)}
+ if(S.mode==='arch'){const R=store.get('wlt-res',{});if(!R[S.date]||R[S.date].arc){R[S.date]={tot,par,fail:nf,arc:1};store.set('wlt-res',R)}}}
+const SH=window.Capacitor?.Plugins?.Share;if(SH){$('copy').textContent='Share result';$('shnote').textContent='Shares your score, not your words.'}
+$('copy').onclick=async()=>{const txt=$('share').textContent;if(SH){try{await SH.share({text:txt})}catch(e){}return}try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Select the text to copy'}setTimeout(()=>$('copy').textContent='Copy result',1800)};
+$('stats').onclick=()=>{const R=store.get('wlt-res',{});let s=0;const d=new Date();if(!R[today()])d.setDate(d.getDate()-1);
+ while(R[dkey(d)]&&!R[dkey(d)].arc){s++;d.setDate(d.getDate()-1)}
+ const all=Object.values(R).filter(r=>!r.arc),pp=all.filter(r=>r.tot===r.par&&!r.fail).length;
+ $('nums').innerHTML=[[all.length,'daily trails'],[pp,'at par'],[s,'day streak']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
+ $('wl').textContent=`Word list: ${W.length.toLocaleString()} common four-letter words (the ENABLE dictionary filtered by English word frequency). Stats are kept on this device.`;
+ open('st');$('sclose').focus()};
+const CL=(x,y,s,c='#fff')=>`<g transform="translate(${x} ${y}) scale(${s})" fill="${c}"><ellipse cx="0" cy="0" rx="24" ry="9"/><circle cx="-9" cy="-6" r="10"/><circle cx="7" cy="-9" r="12"/></g>`;
+const STARS=(n,c='#fff')=>{let h=`<g fill="${c}">`;for(let i=0;i<n;i++)h+=`<circle cx="${(i*83+17)%640}" cy="${8+(i*37)%70}" r="${i%3?1.2:2}"/>`;return h+'</g>'};
+const PR={
+bush:(c='#3f8f4f')=>()=>`<circle cx="-9" cy="-9" r="10" fill="${c}"/><circle cx="8" cy="-10" r="11" fill="${c}"/><circle cx="0" cy="-19" r="11" fill="${c}"/><circle cx="4" cy="-19" r="8" fill="#000" opacity=".12"/>`,
+pine:(c='var(--pine)',snow)=>()=>`<rect x="-3" y="-10" width="6" height="12" fill="#6b4a2b"/><path d="M0 -50 L16 -10 H-16Z" fill="${c}"/><path d="M0 -50 L16 -10 H0Z" fill="#000" opacity=".15"/>${snow?'<path d="M0 -50 L7 -33 Q0 -29 -7 -33Z" fill="#fff"/>':''}`,
+palm:()=>`<path d="M0 0 Q-4 -24 6 -44" stroke="#8a5a2b" stroke-width="5" fill="none"/><g fill="#2f9a55"><path d="M6 -44 q-20 -6 -28 8 q14 -10 28 -8Z"/><path d="M6 -44 q20 -8 28 6 q-14 -10 -28 -6Z"/><path d="M6 -44 q-6 -16 -22 -16 q16 4 22 16Z"/><path d="M6 -44 q8 -16 24 -14 q-16 2 -24 14Z"/></g>`,
+pot:()=>`<rect x="-14" y="-18" width="28" height="18" rx="3" fill="#d94a3a" stroke="#1b1b3a" stroke-width="2"/><rect x="-18" y="-16" width="4" height="4" fill="#1b1b3a"/><rect x="14" y="-16" width="4" height="4" fill="#1b1b3a"/><rect x="-16" y="-22" width="32" height="4" rx="2" fill="#1b1b3a"/><path d="M-5 -28 q4 -6 0 -12 M5 -28 q4 -6 0 -12" stroke="#fff" stroke-width="2.5" fill="none" opacity=".8"/>`,
+hay:i=>i%3?`<rect x="-14" y="-18" width="28" height="18" rx="4" fill="#e7c25a" stroke="#a8862f" stroke-width="2"/><path d="M-14 -9 h28" stroke="#a8862f" stroke-width="2"/>`:`<rect x="-16" y="-26" width="32" height="26" fill="#c8402f"/><path d="M-20 -26 L0 -44 L20 -26Z" fill="#9a2e22"/><rect x="-6" y="-14" width="12" height="14" fill="#fff"/><path d="M-6 -14 l12 14 M6 -14 l-12 14" stroke="#c8402f" stroke-width="2"/>`,
+heart:()=>`<path d="M0 -6 C-22 -20 -12 -40 0 -30 C12 -40 22 -20 0 -6Z" fill="#ff5d7a" stroke="#1b1b3a" stroke-width="2"/>`,
+note:i=>`<g fill="#1b1b3a"><ellipse cx="-6" cy="-8" rx="7" ry="5" transform="rotate(-20 -6 -8)"/><rect x="0" y="-42" width="3" height="34"/>${i%2?'<ellipse cx="16" cy="-14" rx="7" ry="5" transform="rotate(-20 16 -14)"/><rect x="22" y="-48" width="3" height="34"/><path d="M0 -42 L25 -48 V-42 L0 -36Z"/>':'<path d="M3 -42 q12 6 8 18 q0 -10 -8 -12Z"/>'}</g>`,
+tower:i=>{const h=36+(i*13)%30;let w='';for(let y=-h+6;y<-6;y+=9)w+=`<rect x="-8" y="${y}" width="5" height="5"/><rect x="3" y="${y}" width="5" height="5"/>`;return `<rect x="-14" y="${-h}" width="28" height="${h}" fill="#4a5578" stroke="#1b1b3a" stroke-width="2"/><g fill="#ffe38a">${w}</g>`},
+house:i=>`<rect x="-14" y="-22" width="28" height="22" fill="${['#f4e1c1','#cfe3f5','#f7d0c8'][i%3]}" stroke="#1b1b3a" stroke-width="2"/><path d="M-18 -22 L0 -38 L18 -22Z" fill="#c8402f" stroke="#1b1b3a" stroke-width="2"/><rect x="-4" y="-12" width="8" height="12" fill="#6b4a2b"/><rect x="6" y="-18" width="5" height="5" fill="#7fc3ff"/>`,
+ball:i=>i%2?`<circle cx="0" cy="-10" r="10" fill="#fff" stroke="#1b1b3a" stroke-width="2"/><path d="M0 -14 l4 3 -1.5 4.5 h-5 L-4 -11Z" fill="#1b1b3a"/>`:`<path d="M-22 0 V-30 H22 V0" fill="none" stroke="#fff" stroke-width="4"/><path d="M-22 -30 L-14 -22 H14 L22 -30 M-14 -22 V0 M14 -22 V0" stroke="#fff" stroke-width="1.5" opacity=".7"/>`,
+acacia:()=>`<path d="M0 0 V-22 M0 -22 l-10 -12 M0 -22 l10 -14" stroke="#6b4a2b" stroke-width="4" fill="none"/><ellipse cx="0" cy="-38" rx="24" ry="7" fill="#5c8a2e"/><ellipse cx="4" cy="-36" rx="16" ry="4" fill="#000" opacity=".12"/>`,
+shirt:i=>`<path d="M-8 -36 L-20 -30 L-15 -20 L-10 -23 V0 H10 V-23 L15 -20 L20 -30 L8 -36 Q0 -30 -8 -36Z" fill="${['#ff6b6b','#5aa9ff','#ffd23f','#9b6bff'][i%4]}" stroke="#1b1b3a" stroke-width="2"/>`,
+smile:i=>`<rect x="-1.5" y="-14" width="3" height="14" fill="#6b4a2b"/><circle cx="0" cy="-26" r="13" fill="#ffd23f" stroke="#1b1b3a" stroke-width="2"/><circle cx="-5" cy="-29" r="2" fill="#1b1b3a"/><circle cx="5" cy="-29" r="2" fill="#1b1b3a"/><path d="${i%3?'M-6 -22 q6 6 12 0':'M-6 -20 q6 -5 12 0'}" stroke="#1b1b3a" stroke-width="2" fill="none"/>`,
+clock:i=>`<rect x="-1.5" y="-16" width="3" height="16" fill="#6b4a2b"/><circle cx="0" cy="-30" r="14" fill="#fff" stroke="#1b1b3a" stroke-width="3"/><path d="M0 -30 V-40 M0 -30 L${6+i%3} -27" stroke="#1b1b3a" stroke-width="2.5" stroke-linecap="round"/>`,
+pumpkin:()=>`<ellipse cx="-7" cy="-10" rx="9" ry="10" fill="#ff7a1a"/><ellipse cx="7" cy="-10" rx="9" ry="10" fill="#ff7a1a"/><ellipse cx="0" cy="-10" rx="9" ry="11" fill="#ff8f33" stroke="#c75a10" stroke-width="1.5"/><rect x="-2" y="-25" width="4" height="6" fill="#3f6b2a"/><path d="M-6 -12 l3 -3 l3 3Z M0 -12 l3 -3 l3 3Z" fill="#3b1d5e"/>`,
+flower:i=>`<path d="M0 0 V-24" stroke="#2f8a52" stroke-width="3"/><path d="M0 -10 q8 -2 10 -8 q-8 0 -10 8" fill="#2f8a52"/><g fill="${['#ff6b9a','#ffd23f','#b07cff','#ff8a3c'][i%4]}"><circle cx="0" cy="-34" r="6"/><circle cx="-8" cy="-28" r="6"/><circle cx="8" cy="-28" r="6"/><circle cx="-5" cy="-20" r="6"/><circle cx="5" cy="-20" r="6"/></g><circle cx="0" cy="-27" r="4" fill="#fff3b0"/>`,
+rock:i=>i%3?`<ellipse cx="0" cy="-4" rx="16" ry="6" fill="#5a5a7a"/><ellipse cx="0" cy="-5" rx="11" ry="3.5" fill="#3a3a58"/>`:`<path d="M0 -52 q8 10 8 30 v14 h-16 v-14 q0 -20 8 -30Z" fill="#e8e8f0" stroke="#1b1b3a" stroke-width="2"/><circle cx="0" cy="-30" r="4" fill="#5ab0ff" stroke="#1b1b3a" stroke-width="1.5"/><path d="M-8 -14 l-6 10 h6 M8 -14 l6 10 h-6" fill="#ff4d2e"/><path d="M-4 -8 q4 12 8 0" fill="#ffb36b"/>`,
+sign:i=>i%2?`<rect x="-2" y="-40" width="4" height="40" fill="#6b4a2b"/><path d="M-2 -38 h20 l6 5 -6 5 h-20Z" fill="#ffd23f" stroke="#1b1b3a" stroke-width="2"/><path d="M2 -24 h-20 l-6 5 6 5 h20Z" fill="#fff" stroke="#1b1b3a" stroke-width="2"/>`:`<path d="M0 -2 h-18 l4 -8 h28 l4 8Z" fill="#c8402f" transform="translate(0 0)"/><path d="M-1 -10 V-42 L16 -14Z" fill="#fff" stroke="#1b1b3a" stroke-width="1.5"/>`};
+const SCN={
+Woods:null,
+Weather:{k:['#7f9bb8','#d4e0ec'],o:0,h:['#9cc79a','#78b07c','#5a9a62'],x:CL(90,40,1.2,'#eef3f8')+CL(300,30,1.5,'#fff')+CL(540,46,1.1,'#dfe7ef')+'<path d="M320 44 l-10 18 h8 l-6 16 16 -22 h-8 l6 -12Z" fill="#ffd23f"/><g stroke="#5a9bd5" stroke-width="2" stroke-linecap="round"><path d="M80 56 l-3 8 M96 58 l-3 8 M532 60 l-3 8 M548 58 l-3 8"/></g>',p:PR.bush()},
+Kitchen:{k:['#fff4e2','#ffe3c2'],o:0,h:['#e9c9a3','#c99a6b','#a6774b'],x:'<g stroke="#e8cfae" stroke-width="1.5">'+[...Array(16)].map((_,i)=>`<path d="M${i*40} 0 V100"/>`).join('')+'<path d="M0 30 H640 M0 60 H640"/></g>',p:PR.pot},
+Seaside:{k:['#7fd0ff','#d8f3ff'],o:'#ffe066',h:['#3a9ad9','#5fb8e8','#f2d9a0'],x:'<path d="M120 40 q6 -6 12 0 q6 -6 12 0 M180 26 q5 -5 10 0 q5 -5 10 0" stroke="#1b1b3a" stroke-width="2" fill="none"/><g stroke="#fff" stroke-width="2" fill="none" opacity=".7"><path d="M40 112 q10 -5 20 0 M200 104 q10 -5 20 0 M520 100 q10 -5 20 0"/></g>',p:PR.palm},
+Farm:{k:['#a8e0ff','#fff1c2'],o:'#fff3b0',h:['#9fd07a','#e3c45a','#6fae4f'],x:'<g stroke="#c9a640" stroke-width="2" opacity=".6"><path d="M0 150 L640 128 M0 162 L640 140"/></g>',p:PR.hay},
+Body:{k:['#ffe1d6','#fff4ee'],o:0,h:['#ffc2b0','#ff9f8a','#f07c6a'],x:'',p:PR.heart},
+Music:{k:['#3b2a6e','#8a5bd1'],o:0,h:['#5a3d9a','#4a2f82','#38236a'],x:'<g fill="#fff3b0" opacity=".25"><path d="M120 0 L60 190 H180Z"/><path d="M520 0 L460 190 H580Z"/></g>'+STARS(14,'#ffe38a'),p:PR.note,d:1},
+City:{k:['#ff9a6b','#ffd9a8'],o:'#fff3b0',h:['#8a92b0','#6b7392','#4e5574'],x:'<g fill="#5a6488" opacity=".6"><rect x="20" y="50" width="30" height="60"/><rect x="70" y="30" width="24" height="80"/><rect x="360" y="40" width="34" height="70"/><rect x="590" y="56" width="30" height="50"/></g>',p:PR.tower},
+Home:{k:['#bfe6ff','#fff4d6'],o:'#fff3b0',h:['#a6d98f','#7cc46b','#5aa857'],x:CL(150,36,1,'#fff'),p:PR.house},
+Sport:{k:['#7cc6f2','#cdeeff'],o:'#fff3b0',h:['#5fb86a','#4fa85c','#3f9a55'],x:'<g stroke="#fff" stroke-width="2" fill="none" opacity=".7"><path d="M0 150 Q320 130 640 146"/><ellipse cx="320" cy="168" rx="50" ry="10"/></g>',p:PR.ball},
+Animals:{k:['#ffcf7a','#ffeec2'],o:'#ff9a3c',h:['#e8c46a','#d4a94a','#b88e36'],x:'',p:PR.acacia},
+'Night sky':{k:['#0e1438','#2d2a6e'],o:'#f4f1e8',h:['#243a52','#1c2f45','#15243a'],x:STARS(30)+'<path d="M120 20 l40 14" stroke="#fff" stroke-width="2" opacity=".7"/>',p:PR.pine('#123824'),d:1},
+Wardrobe:{k:['#efe4ff','#fff6fb'],o:0,h:['#d9c4f2','#c4a8e8','#a98bd6'],x:'<path d="M0 16 H640" stroke="#8a6bb8" stroke-width="3"/>',p:PR.shirt},
+Moods:{k:['#ffb3c7','#ffe9a8'],o:'#fff3b0',h:['#b6e3a0','#8fd18a','#6fbf7a'],x:'<g fill="none" stroke-width="6" opacity=".5"><path d="M380 110 A110 110 0 0 1 600 110" stroke="#ff5d5d"/><path d="M388 110 A102 102 0 0 1 592 110" stroke="#ffb13b"/><path d="M396 110 A94 94 0 0 1 584 110" stroke="#ffe23b"/><path d="M404 110 A86 86 0 0 1 576 110" stroke="#5fd16a"/><path d="M412 110 A78 78 0 0 1 568 110" stroke="#5aa9ff"/></g>',p:PR.smile},
+Time:{k:['#5a6bd6','#ffb38a'],o:'#ffe38a',h:['#7a8fd0','#5f73b8','#4a5c9e'],x:STARS(8),p:PR.clock},
+Holidays:{k:['#1d3b6e','#5b7fc0'],o:0,h:['#e9f2ff','#d6e4f7','#c2d4ee'],x:STARS(22),p:PR.pine('#1f6b3a',1),d:1},
+Space:{k:['#0b1030','#2a2470'],o:0,h:['#6a6a90','#55557a','#40405f'],x:STARS(34)+'<circle cx="500" cy="40" r="18" fill="#ffb36b"/><ellipse cx="500" cy="40" rx="32" ry="7" fill="none" stroke="#ffd9a8" stroke-width="2.5"/>',p:PR.rock,d:1},
+Football:{k:['#7cc6f2','#bfe6ff'],o:'#fff3b0',h:['#4fa85c','#3f9a55','#358a4a'],x:'<g fill="#fff" opacity=".08"><rect x="0" y="100" width="80" height="90"/><rect x="160" y="100" width="80" height="90"/><rect x="320" y="100" width="80" height="90"/><rect x="480" y="100" width="80" height="90"/></g>',p:PR.ball},
+Halloween:{k:['#2a1840','#7a3b8f'],o:'#ff9a3c',h:['#3b2456','#2e1c45','#221436'],x:'<path d="M150 30 q6 -6 12 0 q6 -6 12 0 q-6 2 -12 8 q-6 -6 -12 -8Z M200 46 q4 -4 8 0 q4 -4 8 0 q-4 1 -8 5 q-4 -4 -8 -5Z" fill="#1b1b3a"/>',p:PR.pumpkin,d:1},
+Garden:{k:['#bfe9ff','#fff3c4'],o:'#fff3b0',h:['#9fd88a','#7cc46b','#5fae57'],x:'',p:PR.flower},
+Travel:{k:['#8fd3ff','#e8f6ff'],o:'#fff3b0',h:['#e8d9a8','#3f9ad9','#2f86c9'],x:'<path d="M200 34 l30 7 -30 7 7 -7Z" fill="#fff" stroke="#1b1b3a" stroke-width="2"/>'+CL(420,30,1,'#fff'),p:PR.sign}};
+const STOPS=[[60,150],[230,112],[410,150],[585,100]];
+function draw(P){const t=trail(),svg=$('map'),L=S.legs.length-1;
+ const d=`M60,150 C120,168 170,104 230,112 S350,172 410,150 S530,92 585,100`;
+ const Z=SCN[t.n],c=Z?{s1:Z.k[0],s2:Z.k[1],h1:Z.h[0],h2:Z.h[1],h3:Z.h[2],o:Z.o}:{s1:'var(--sky1)',s2:'var(--sky2)',h1:'var(--h1)',h2:'var(--h2)',h3:'var(--h3)',o:'var(--sun)'},prop=Z?Z.p:PR.pine();
+ let h=`<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.s1}"/><stop offset="1" stop-color="${c.s2}"/></linearGradient></defs>
+ <rect width="640" height="190" fill="url(#sk)"/>${c.o?`<circle cx="490" cy="34" r="20" fill="${c.o}"/>`:''}${Z?Z.x:''}
+ <path d="M0 105 Q120 62 240 92 T480 78 T640 88 V190 H0Z" fill="${c.h1}"/>
+ <path d="M0 138 Q160 108 320 132 T640 122 V190 H0Z" fill="${c.h2}"/>
+ <path d="M0 172 Q200 152 400 174 T640 162 V190 H0Z" fill="${c.h3}"/>`;
+ [[18,118,.6],[130,96,.5],[320,110,.6],[480,104,.5],[625,128,.6],[300,186,.7],[150,188,.6],[520,186,.7]].forEach(([x,y,s],i)=>
+  h+=`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="4" cy="2" rx="14" ry="4" fill="#000" opacity=".15"/>${prop(i)}</g>`);
+ if(Z&&!Z.d)h+='<rect width="640" height="190" style="fill:light-dark(#0000,#0b102659)"/>';
+ h+=`<path id="tp" d="${d}" fill="none" stroke="#fff6dd" stroke-width="12" stroke-linecap="round" opacity=".9"/><path d="${d}" fill="none" stroke="#1b1b3a" stroke-width="2.5" stroke-dasharray="2 8" stroke-linecap="round" opacity=".5"/>`;
+ svg.innerHTML=h;const tp=$('tp'),tot=tp.getTotalLength();
+ const at=s=>{const [x,y]=STOPS[s];let best=0,bd=1e9;for(let l=0;l<=tot;l+=3){const p=tp.getPointAtLength(l),dd=(p.x-x)**2+(p.y-y)**2;if(dd<bd){bd=dd;best=l}}return best};
+ const SL=STOPS.map((_,i)=>at(i));let g='';
+ for(let i=0;i<3;i++){const taken=i<=L?S.legs[i].length-1:0,n=Math.max(P[i],taken+(i===L&&!S.done?1:0));
+  for(let k=1;k<n;k++){const p=tp.getPointAtLength(SL[i]+(SL[i+1]-SL[i])*k/n),on=i<=L&&k<=taken;
+   g+=`<circle cx="${p.x}" cy="${p.y}" r="${on?6:4}" fill="${on?'var(--acc)':'#fff6dd'}" stroke="#1b1b3a" stroke-width="2"/>`}}
+ STOPS.forEach(([x,y],i)=>{const reached=S.done||i<=L,ly=y-58;
+  g+=`<g><rect x="${x-2.5}" y="${ly+28}" width="5" height="${y-ly-28}" fill="#6b4a2b"/>
+  <rect x="${x-42}" y="${ly}" width="84" height="32" rx="7" fill="${reached?'var(--acc)':'#fff6dd'}" stroke="#1b1b3a" stroke-width="3"/>
+  <text x="${x}" y="${ly+23}" text-anchor="middle" font-family="Lexend,sans-serif" font-weight="800" font-size="19" fill="${reached?'#fff':'#1b1b3a'}" letter-spacing="2">${t.s[i].toUpperCase()}</text>
+  <circle cx="${x}" cy="${y}" r="9" fill="${reached?'var(--acc)':'#fff6dd'}" stroke="#1b1b3a" stroke-width="3"/></g>`});
+ if(!S.done&&S.legs[L].length>1){const p=S.legs[L].length-1,n=Math.max(P[L],p+1),q=tp.getPointAtLength(SL[L]+(SL[L+1]-SL[L])*p/n);
+  g+=`<g transform="translate(${q.x} ${q.y})"><ellipse cx="0" cy="3" rx="8" ry="2.5" fill="#000" opacity=".25"/><circle cx="0" cy="-22" r="7" fill="#ffd9b8" stroke="#1b1b3a" stroke-width="2"/><path d="M-8 -14 h16 l-3 16 h-10Z" fill="#1b1b3a"/><rect x="4" y="-15" width="7" height="10" rx="2" fill="var(--acc)" stroke="#1b1b3a" stroke-width="2"/></g>`}
+ svg.insertAdjacentHTML('beforeend',g)}
+let tI=0,tR=['cold'];
+const TS=[
+ {h:'How to play',p:'Get from COLD to WARM by changing one letter at a time. Every step has to be a real word.'},
+ {h:'Tap a letter',p:'Tap the L in COLD, under “You’re on”. That’s the letter you’ll change.'},
+ {h:'Pick a new letter',p:'Now tap R on the keyboard. COLD becomes CORD. Then press Step.'},
+ {h:'Any real word counts',p:'R sits where WARM has it, so it turns green. Finish the ladder your own way. Stuck? Show me.'},
+ {h:'You’re ready',p:'Each trail has four themed stops, so three legs. Par is the fewest steps; you get par + 3 per leg, so wander too far and you’ll run out. Hint points to a good step, Undo takes one back.'}];
+function tsay(t,k){const m=$('tmsg');m.textContent=t;m.className=k===1||k===true?'bad':k||''}
+const TU=mk('t',{rungs:()=>tR,goal:()=>'warm',live:()=>tI>=1&&tI<=3,say:tsay,
+ onSel:i=>{if(tI===1){if(i===2){tI=2;tdraw();tsay('Now pick R.')}else tsay('For this practice, tap the L.',1)}},
+ submit:w=>{tR.push(w);if(w==='warm'){tI=4;tdraw();tsay('You reached WARM!','good')}else{if(tI===2){tI=3;tdraw()}else TU.render();tsay(`${w.toUpperCase()}: ${[...w].filter((x,i)=>x==='warm'[i]).length} of 4 letters in place.`)}pulse($('tlad'))}});
+function tdraw(){const t=TS[tI];$('th').textContent=t.h;$('tpx').textContent=t.p;
+ $('tdots').innerHTML=TS.map((_,i)=>`<i class="${i<=tI?'on':''}"></i>`).join('');
+ TU.render();const play=tI>=1&&tI<=3;
+ $('tshow').style.display=play?'':'none';$('tnext').style.display=play?'none':'';
+ $('tnext').textContent=tI===TS.length-1?'Start playing':'Next';$('tskip').style.display=tI===TS.length-1?'none':''}
+function topen(){tI=0;tR=['cold'];TU.reset();open('tut');tsay('');tdraw();$('tnext').focus()}
+function tclose(){shut('tut');store.set('wlt-tut',1)}
+$('tshow').onclick=()=>{if(tI===1)TU.pick(2);else if(tI===2)TU.key('r');else TU.hintTo('warm')};
+$('tnext').onclick=()=>{if(tI===TS.length-1)tclose();else{tI++;tdraw();tsay('')}};
+$('tskip').onclick=tclose;$('help').onclick=topen;
+document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;
+ if(e.key==='Escape'){menu(false);for(const id of ['hshop','conf','pass','arc','packs','res','st'])if(isOn(id))return shut(id);if(isOn('tut'))tclose();return}
+ if(isOn('hshop')||isOn('conf')||isOn('res')||isOn('st')||isOn('pass')||isOn('arc')||isOn('packs'))return;if(ARR&&!isOn('tut')){if(e.key==='Enter'||e.key===' '){e.preventDefault();cont()}return}const U=isOn('tut')?TU:GU;
+ if(/^[a-z]$/i.test(e.key)){e.preventDefault();U.key(e.key.toLowerCase())}
+ else if(e.key==='ArrowLeft'){e.preventDefault();U.move(-1)}else if(e.key==='ArrowRight'){e.preventDefault();U.move(1)}
+ else if(e.key==='Backspace'){e.preventDefault();U.key('back')}
+ else if(e.key==='Enter'&&U.draft){e.preventDefault();U.go()}});
+function start(d){const k=today();const last=d&&d.legs?d:store.get('wlt-last',null);
+ if(last&&last.legs&&(last.mode==='rand'||(last.mode==='arch'&&ENT.pass())||last.date===k))S=last;else S=store.get('wlt-day-'+k,null)||fresh('daily',dayNo(k),k);
+ render();if(!store.get('wlt-tut',0))topen()}
+const AP=window.Capacitor?.Plugins?.App;if(AP)AP.addListener('backButton',()=>{if(isOn('menu'))return menu(false);for(const id of ['hshop','conf','pass','arc','packs','res','st'])if(isOn(id))return shut(id);if(isOn('tut'))return tclose();AP.exitApp()});
+PAY.init();
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+};
+(window.__boot||(f=>f()))(window.__game);
+</script>
+</body>
+</html>
